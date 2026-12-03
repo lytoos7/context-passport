@@ -1,0 +1,25 @@
+{
+  "schema_version": "2.1.0",
+  "project": {
+    "project_id": "fixture",
+    "name": "Fixture",
+    "goal": "Exercise the validator",
+    "status": "IN_PROGRESS"
+  },
+  "decisions": [],
+  "evidence": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Do something",
+      "status": "DONE",
+      "next_step": "Start",
+      "evidence_ids": [],
+      "blocker": null
+    }
+  ],
+  "privacy": {
+    "reviewed": true,
+    "redactions": []
+  }
+}

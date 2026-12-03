@@ -1,0 +1,26 @@
+{
+  "schema_version": "2.1.0",
+  "project": {
+    "project_id": "fixture",
+    "name": "Fixture",
+    "goal": "Exercise the validator",
+    "status": "IN_PROGRESS"
+  },
+  "decisions": [
+    {
+      "id": "D1",
+      "claim": "A decision",
+      "status": "USER_PREFERENCE",
+      "source": "user",
+      "approved_by": "User",
+      "date": null,
+      "supersedes": null
+    }
+  ],
+  "evidence": [],
+  "tasks": [],
+  "privacy": {
+    "reviewed": true,
+    "redactions": []
+  }
+}

@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Automated tests for scripts/validate_passport.py. No third-party packages.
+
+Run from anywhere:  python tests/run_tests.py
+Exit code 0 means every case behaved as expected.
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+VALIDATOR = ROOT / "scripts" / "validate_passport.py"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+# (label, file, expected exit code, substring that must appear in output)
+CASES = [
+    ("template passes (privacy warning is intentional)",
+     ROOT / "templates" / "PROJECT-STATE.json", 0, "Privacy review is not marked complete"),
+    ("filled sample passes clean",
+     ROOT / "examples" / "sample-project-state.json", 0, "PASSED"),
+    ("duplicate task IDs fail",
+     FIXTURES / "invalid-duplicate-ids.json", 1, "Duplicate IDs in tasks"),
+    ("claim label used as decision status fails",
+     FIXTURES / "invalid-status.json", 1, "invalid status: USER_PREFERENCE"),
+    ("decision without claim fails",
+     FIXTURES / "invalid-missing-claim.json", 1, "missing required field: claim"),
+    ("task without next_step fails",
+     FIXTURES / "invalid-missing-next-step.json", 1, "missing required field: next_step"),
+    ("unknown evidence reference fails",
+     FIXTURES / "invalid-unknown-evidence-ref.json", 1, "references unknown evidence id"),
+    ("evidence without verification fails",
+     FIXTURES / "invalid-evidence-shape.json", 1, "missing required field: verification"),
+    ("supersedes pointing nowhere fails",
+     FIXTURES / "invalid-supersedes-ref.json", 1, "supersedes unknown decision id"),
+    ("planted API key warns but passes",
+     FIXTURES / "warning-secret.json", 0, "Possible common API key"),
+    ("DONE task without evidence warns but passes",
+     FIXTURES / "warning-done-no-evidence.json", 0, "DONE but has no evidence_ids"),
+    ("missing file is a clean error",
+     FIXTURES / "does-not-exist.json", 2, "file not found"),
+]
+
+
+def main():
+    failures = 0
+    for label, path, want_code, want_text in CASES:
+        result = subprocess.run(
+            [sys.executable, str(VALIDATOR), str(path)],
+            capture_output=True, text=True,
+        )
+        output = result.stdout + result.stderr
+        ok = result.returncode == want_code and want_text in output
+        print(f"{'PASS' if ok else 'FAIL'}: {label}")
+        if not ok:
+            failures += 1
+            print(f"  expected exit {want_code} and text {want_text!r}")
+            print(f"  got exit {result.returncode} and output:\n{output}")
+    print(f"\n{len(CASES) - failures}/{len(CASES)} tests passed")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

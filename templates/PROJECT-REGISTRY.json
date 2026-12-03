@@ -1,0 +1,13 @@
+{
+  "registry_version": "2.1.0",
+  "projects": [
+    {
+      "project_id": "sample-project",
+      "name": "Example project",
+      "passport_path": "projects/sample-project/PROJECT-PASSPORT.md",
+      "status": "IN_PROGRESS",
+      "next_action": "Replace this example with a real next action",
+      "last_verified": null
+    }
+  ]
+}

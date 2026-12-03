@@ -1,0 +1,245 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+        "constraints": {
+            "items": {
+                "type": "string"
+            },
+            "type": "array"
+        },
+        "decisions": {
+            "items": {
+                "properties": {
+                    "approved_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "claim": {
+                        "type": "string"
+                    },
+                    "date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "CONFIRMED",
+                            "PROPOSED",
+                            "SUPERSEDED",
+                            "REJECTED"
+                        ]
+                    },
+                    "supersedes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "claim",
+                    "status",
+                    "source"
+                ],
+                "type": "object"
+            },
+            "type": "array"
+        },
+        "evidence": {
+            "items": {
+                "properties": {
+                    "claim": {
+                        "type": "string"
+                    },
+                    "freshness": {
+                        "enum": [
+                            "CURRENT",
+                            "NEEDS_RECHECK",
+                            "STALE"
+                        ]
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "verification": {
+                        "enum": [
+                            "VERIFIED",
+                            "UNVERIFIED"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "claim",
+                    "source",
+                    "verification"
+                ],
+                "type": "object"
+            },
+            "type": "array"
+        },
+        "files": {
+            "type": "array"
+        },
+        "open_questions": {
+            "items": {
+                "type": "string"
+            },
+            "type": "array"
+        },
+        "preferences": {
+            "items": {
+                "type": "string"
+            },
+            "type": "array"
+        },
+        "privacy": {
+            "properties": {
+                "redactions": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "reviewed": {
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "reviewed",
+                "redactions"
+            ],
+            "type": "object"
+        },
+        "project": {
+            "properties": {
+                "current_phase": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "goal": {
+                    "type": "string"
+                },
+                "last_verified": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "name": {
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "project_id": {
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "status": {
+                    "enum": [
+                        "NOT_STARTED",
+                        "IN_PROGRESS",
+                        "BLOCKED",
+                        "DONE",
+                        "UNVERIFIED"
+                    ]
+                }
+            },
+            "required": [
+                "project_id",
+                "name",
+                "goal",
+                "status"
+            ],
+            "type": "object"
+        },
+        "rejected_options": {
+            "items": {
+                "type": "string"
+            },
+            "type": "array"
+        },
+        "risks": {
+            "type": "array"
+        },
+        "schema_version": {
+            "type": "string"
+        },
+        "success_criteria": {
+            "items": {
+                "type": "string"
+            },
+            "type": "array"
+        },
+        "tasks": {
+            "items": {
+                "properties": {
+                    "blocker": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "evidence_ids": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "next_step": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "TODO",
+                            "IN_PROGRESS",
+                            "BLOCKED",
+                            "DONE",
+                            "UNVERIFIED",
+                            "CANCELLED"
+                        ]
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "status",
+                    "next_step"
+                ],
+                "type": "object"
+            },
+            "type": "array"
+        }
+    },
+    "required": [
+        "schema_version",
+        "project",
+        "decisions",
+        "evidence",
+        "tasks",
+        "privacy"
+    ],
+    "title": "Context Passport Project State",
+    "type": "object"
+}

@@ -1,0 +1,52 @@
+{
+  "schema_version": "2.1.0",
+  "project": {
+    "project_id": "replace-with-stable-id",
+    "name": "Project name",
+    "goal": "Desired outcome",
+    "status": "IN_PROGRESS",
+    "current_phase": "Discovery",
+    "last_verified": null
+  },
+  "success_criteria": [],
+  "constraints": [],
+  "preferences": [],
+  "rejected_options": [],
+  "decisions": [
+    {
+      "id": "DEC-001",
+      "claim": "Replace with a user-approved decision",
+      "status": "PROPOSED",
+      "source": "source reference",
+      "approved_by": null,
+      "date": null,
+      "supersedes": null
+    }
+  ],
+  "evidence": [
+    {
+      "id": "EVD-001",
+      "claim": "Replace with a claim this evidence supports",
+      "source": "file path, link, or supplied document",
+      "verification": "UNVERIFIED",
+      "freshness": "NEEDS_RECHECK"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Inspect project files",
+      "status": "TODO",
+      "next_step": "List and inspect the files supplied by the user",
+      "evidence_ids": [],
+      "blocker": null
+    }
+  ],
+  "risks": [],
+  "files": [],
+  "open_questions": [],
+  "privacy": {
+    "reviewed": false,
+    "redactions": []
+  }
+}
