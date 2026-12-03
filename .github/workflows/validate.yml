@@ -16,5 +16,9 @@ jobs:
         run: python scripts/validate_passport.py templates/PROJECT-STATE.json
       - name: Validate the filled sample state
         run: python scripts/validate_passport.py examples/sample-project-state.json
+      - name: Validate the registry template
+        run: python scripts/validate_passport.py templates/PROJECT-REGISTRY.json
+      - name: Validate the Markdown passport template
+        run: python scripts/validate_passport.py templates/PROJECT-PASSPORT.md
       - name: Run the validator test suite
         run: python tests/run_tests.py

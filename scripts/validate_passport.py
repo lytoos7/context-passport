@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Basic, dependency-free validator for Context Passport JSON state files.
+"""Basic, dependency-free validator for Context Passport files.
 
-The checks mirror schemas/project-state.schema.json: required fields,
-allowed statuses, duplicate IDs, evidence structure, and cross-references
-between tasks, evidence, and superseded decisions. Keep the two in sync.
+Handles three inputs, detected from the file contents and extension:
+- a JSON project state (PROJECT-STATE.json), checked against
+  schemas/project-state.schema.json;
+- a JSON project registry (PROJECT-REGISTRY.json), checked against
+  schemas/project-registry.schema.json;
+- a Markdown passport (PROJECT-PASSPORT.md), checked for its required
+  sections and likely secrets.
+
+Keep the JSON checks in sync with the schema files.
 """
 import argparse
 import json
@@ -16,6 +22,11 @@ DECISION_STATES = {"CONFIRMED", "PROPOSED", "SUPERSEDED", "REJECTED"}
 PROJECT_STATES = {"NOT_STARTED", "IN_PROGRESS", "BLOCKED", "DONE", "UNVERIFIED"}
 VERIFICATION_STATES = {"VERIFIED", "UNVERIFIED"}
 FRESHNESS_STATES = {"CURRENT", "NEEDS_RECHECK", "STALE"}
+RISK_TYPES = {"ASSUMPTION", "OPEN", "RISK"}
+PASSPORT_SECTIONS = [
+    "Identity", "Current snapshot", "Success criteria", "Hard constraints",
+    "Decision ledger", "Evidence ledger", "Task board", "Privacy review",
+]
 
 SECRET_PATTERNS = [
     ("private key block", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----", re.I)),
@@ -50,21 +61,58 @@ def check_collection(data, collection, state_key, allowed, required_fields, erro
     return set(ids)
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Validate a Context Passport JSON state file.")
-    parser.add_argument("file", type=Path, help="Path to PROJECT-STATE.json")
-    args = parser.parse_args()
+def report(errors, warnings):
+    for warning in warnings:
+        print(f"WARNING: {warning}")
+    for error in errors:
+        print(f"ERROR: {error}")
+    if errors:
+        print(f"\nFAILED: {len(errors)} error(s), {len(warnings)} warning(s)")
+        return 1
+    print(f"PASSED: basic structure valid; {len(warnings)} warning(s)")
+    print("Note: heuristic checks cannot guarantee that the file is free of sensitive information.")
+    return 0
 
-    try:
-        raw = args.file.read_text(encoding="utf-8")
-        data = json.loads(raw)
-    except FileNotFoundError:
-        print(f"ERROR: file not found: {args.file}")
-        return 2
-    except json.JSONDecodeError as exc:
-        print(f"ERROR: invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}")
-        return 2
 
+def validate_registry(data):
+    errors, warnings = [], []
+    if not data.get("registry_version"):
+        errors.append("Missing required top-level field: registry_version")
+    projects = data.get("projects", [])
+    if not isinstance(projects, list):
+        errors.append("projects must be an array")
+        return errors, warnings
+    ids = []
+    for index, entry in enumerate(projects):
+        if not isinstance(entry, dict):
+            errors.append(f"projects[{index}] must be an object")
+            continue
+        for field in ["project_id", "name", "passport_path", "status", "next_action"]:
+            if not entry.get(field):
+                errors.append(f"projects[{index}] is missing required field: {field}")
+        if entry.get("status") not in PROJECT_STATES:
+            errors.append(f"projects[{index}] has invalid status: {entry.get('status')}")
+        if entry.get("project_id"):
+            ids.append(entry["project_id"])
+    duplicates = sorted({x for x in ids if ids.count(x) > 1})
+    if duplicates:
+        errors.append(f"Duplicate project IDs in registry: {', '.join(duplicates)}")
+    return errors, warnings
+
+
+def validate_markdown(raw):
+    errors, warnings = [], []
+    lowered = raw.lower()
+    for section in PASSPORT_SECTIONS:
+        if section.lower() not in lowered:
+            errors.append(f"Missing required passport section: {section}")
+    for label, pattern in SECRET_PATTERNS:
+        if pattern.search(raw):
+            warnings.append(f"Possible {label} detected. Inspect and redact before sharing.")
+    return errors, warnings
+
+
+def validate_state(data, raw):
     errors, warnings = [], []
     required = ["schema_version", "project", "decisions", "evidence", "tasks", "privacy"]
     for key in required:
@@ -108,6 +156,11 @@ def main():
                     f"decisions[{index}] supersedes unknown decision id: {supersedes}"
                 )
 
+    evidence_by_id = {
+        item["id"]: item
+        for item in data.get("evidence", [])
+        if isinstance(item, dict) and item.get("id")
+    }
     for index, task in enumerate(data.get("tasks", [])):
         if not isinstance(task, dict):
             continue
@@ -116,6 +169,29 @@ def main():
                 errors.append(f"tasks[{index}] references unknown evidence id: {ref}")
         if task.get("status") == "DONE" and not task.get("evidence_ids"):
             warnings.append(f"tasks[{index}] is DONE but has no evidence_ids; verify completion manually")
+        if task.get("status") == "DONE":
+            for ref in task.get("evidence_ids") or []:
+                evidence = evidence_by_id.get(ref)
+                if evidence is not None and evidence.get("verification") != "VERIFIED":
+                    warnings.append(
+                        f"tasks[{index}] is DONE but evidence {ref} is {evidence.get('verification')}; verify completion manually"
+                    )
+
+    for index, risk in enumerate(data.get("risks", [])):
+        if not isinstance(risk, dict):
+            errors.append(f"risks[{index}] must be an object")
+            continue
+        for field in ["id", "description", "type"]:
+            if not risk.get(field):
+                errors.append(f"risks[{index}] is missing required field: {field}")
+        if risk.get("type") not in RISK_TYPES:
+            errors.append(f"risks[{index}] has invalid type: {risk.get('type')}")
+
+    for index, entry in enumerate(data.get("files", [])):
+        if not isinstance(entry, dict):
+            errors.append(f"files[{index}] must be an object")
+        elif not entry.get("path"):
+            errors.append(f"files[{index}] is missing required field: path")
 
     privacy = data.get("privacy", {})
     if not isinstance(privacy, dict) or "reviewed" not in privacy or "redactions" not in privacy:
@@ -127,17 +203,37 @@ def main():
         if pattern.search(raw):
             warnings.append(f"Possible {label} detected. Inspect and redact before sharing.")
 
-    for warning in warnings:
-        print(f"WARNING: {warning}")
-    for error in errors:
-        print(f"ERROR: {error}")
+    return errors, warnings
 
-    if errors:
-        print(f"\nFAILED: {len(errors)} error(s), {len(warnings)} warning(s)")
-        return 1
-    print(f"PASSED: basic structure valid; {len(warnings)} warning(s)")
-    print("Note: heuristic checks cannot guarantee that the file is free of sensitive information.")
-    return 0
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Validate a Context Passport state, registry, or Markdown passport file."
+    )
+    parser.add_argument("file", type=Path, help="Path to the passport file (.json or .md)")
+    args = parser.parse_args()
+
+    try:
+        raw = args.file.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        print(f"ERROR: file not found: {args.file}")
+        return 2
+
+    if args.file.suffix.lower() == ".md":
+        errors, warnings = validate_markdown(raw)
+        return report(errors, warnings)
+
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        print(f"ERROR: invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}")
+        return 2
+
+    if isinstance(data, dict) and "projects" in data and "project" not in data:
+        errors, warnings = validate_registry(data)
+    else:
+        errors, warnings = validate_state(data, raw)
+    return report(errors, warnings)
 
 
 if __name__ == "__main__":

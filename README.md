@@ -1,4 +1,4 @@
-# Context Passport 2.1
+# Context Passport 2.2
 
 **The portable project-memory and AI handoff system.**
 
@@ -59,7 +59,8 @@ context-passport/
 │   ├── sample-project-state.json
 │   └── sample-handoff.md
 ├── schemas/
-│   └── project-state.schema.json
+│   ├── project-state.schema.json
+│   └── project-registry.schema.json
 ├── scripts/
 │   └── validate_passport.py
 ├── tests/
@@ -79,7 +80,7 @@ Requires Python 3.9+ and no third-party packages.
 python scripts/validate_passport.py templates/PROJECT-STATE.json
 ```
 
-The validator mirrors `schemas/project-state.schema.json`: it checks required top-level and per-entry fields (including decision `claim` and `source`, and task `title` and `next_step`), supported project, task, and decision statuses, duplicate IDs, evidence item structure, cross-references (task `evidence_ids` must exist, a decision's `supersedes` must name an existing decision), and likely secret patterns. It is a basic local quality check, not a guarantee that a file contains no sensitive information. Run the automated test suite with `python tests/run_tests.py`.
+The same script validates all three passport formats, mirroring the schemas in `schemas/`: a JSON project state (`PROJECT-STATE.json`), a JSON project registry (`PROJECT-REGISTRY.json`), and a Markdown passport (`PROJECT-PASSPORT.md`, checked for its required sections). For JSON state it checks required top-level and per-entry fields (including decision `claim` and `source`, and task `title` and `next_step`), supported project, task, and decision statuses, duplicate IDs, evidence, risk, and file entry structure, cross-references (task `evidence_ids` must exist, a decision's `supersedes` must name an existing decision), a warning when a `DONE` task rests on unverified evidence, and likely secret patterns. It is a basic local quality check, not a guarantee that a file contains no sensitive information. Run the automated test suite with `python tests/run_tests.py`.
 
 ## Compatibility
 

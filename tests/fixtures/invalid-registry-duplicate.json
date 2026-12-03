@@ -1,0 +1,21 @@
+{
+  "registry_version": "2.2.0",
+  "projects": [
+    {
+      "project_id": "dup",
+      "name": "One",
+      "passport_path": "projects/one/PROJECT-PASSPORT.md",
+      "status": "IN_PROGRESS",
+      "next_action": "Work",
+      "last_verified": null
+    },
+    {
+      "project_id": "dup",
+      "name": "Two",
+      "passport_path": "projects/two/PROJECT-PASSPORT.md",
+      "status": "BLOCKED",
+      "next_action": "Work",
+      "last_verified": null
+    }
+  ]
+}

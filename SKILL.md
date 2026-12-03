@@ -1,10 +1,10 @@
 ---
 name: context-passport
-version: 2.1.0
+version: 2.2.0
 description: A portable project-memory and AI handoff system. Use to migrate work between AI assistants, manage multiple projects, track decisions and evidence, detect contradictions, recover project state, and validate context exports.
 ---
 
-# Context Passport 2.1
+# Context Passport 2.2
 
 **Portable project context. Verified decisions. Safer AI handoffs.**
 

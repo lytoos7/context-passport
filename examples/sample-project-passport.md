@@ -10,6 +10,9 @@
 - **Current phase:** Implementation review
 - **Last verified:** Not yet verified
 
+## Current snapshot
+Implementation review. No repository has been inspected yet in this fictional example; the next action is inspection, not editing.
+
 ## Success criteria
 - [ ] Product catalogue works on mobile and desktop.
 - [ ] Enquiry form validates required fields.
@@ -49,3 +52,8 @@
 Read the project README and inspect the actual repository before editing. Do not assume the homepage is deployed or the form works.
 
 **Next action:** Inspect repository files and report verified structure, entry points, and form implementation.
+
+## Privacy review
+- [x] No credentials, API keys, tokens, private keys, recovery codes, or session cookies in this passport.
+- [x] No personal identifiers; this sample is fictional.
+- **Redactions:** None.

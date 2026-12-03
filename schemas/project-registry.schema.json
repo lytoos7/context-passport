@@ -1,0 +1,58 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+        "projects": {
+            "items": {
+                "properties": {
+                    "last_verified": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "name": {
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "next_action": {
+                        "type": "string"
+                    },
+                    "passport_path": {
+                        "type": "string"
+                    },
+                    "project_id": {
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "NOT_STARTED",
+                            "IN_PROGRESS",
+                            "BLOCKED",
+                            "DONE",
+                            "UNVERIFIED"
+                        ]
+                    }
+                },
+                "required": [
+                    "project_id",
+                    "name",
+                    "passport_path",
+                    "status",
+                    "next_action"
+                ],
+                "type": "object"
+            },
+            "type": "array"
+        },
+        "registry_version": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "registry_version",
+        "projects"
+    ],
+    "title": "Context Passport Project Registry",
+    "type": "object"
+}

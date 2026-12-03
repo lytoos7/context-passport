@@ -57,7 +57,7 @@
             "type": "OPEN"
         }
     ],
-    "schema_version": "2.1.0",
+    "schema_version": "2.2.0",
     "success_criteria": [
         "Product catalogue works on mobile and desktop.",
         "Enquiry form validates required fields.",

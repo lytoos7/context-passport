@@ -5,7 +5,7 @@
 - **Source assistant:** (if known)
 - **Destination assistant:**
 - **Prepared date:** (if known)
-- **Packet version:** 2.1
+- **Packet version:** 2.2
 
 ## Included
 | File | Reason | Reviewed |

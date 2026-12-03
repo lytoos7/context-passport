@@ -93,6 +93,23 @@
             "type": "array"
         },
         "files": {
+            "items": {
+                "properties": {
+                    "must_inspect": {
+                        "type": "boolean"
+                    },
+                    "path": {
+                        "type": "string"
+                    },
+                    "purpose": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "path"
+                ],
+                "type": "object"
+            },
             "type": "array"
         },
         "open_questions": {
@@ -175,6 +192,35 @@
             "type": "array"
         },
         "risks": {
+            "items": {
+                "properties": {
+                    "description": {
+                        "type": "string"
+                    },
+                    "how_to_verify": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "impact": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "enum": [
+                            "ASSUMPTION",
+                            "OPEN",
+                            "RISK"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "description",
+                    "type"
+                ],
+                "type": "object"
+            },
             "type": "array"
         },
         "schema_version": {
