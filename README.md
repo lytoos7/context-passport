@@ -1,5 +1,9 @@
 # Context Passport 2.2
 
+<p align="center">
+  <img src="logo.png" alt="Context Passport logo" width="320">
+</p>
+
 **The portable project-memory and AI handoff system.**
 
 Context Passport helps people move ongoing work between AI assistants without losing important decisions, constraints, evidence, or progress. It creates user-owned Markdown and JSON records that can be attached, copied, or imported wherever the receiving platform supports them.
@@ -45,6 +49,7 @@ Context Passport helps people move ongoing work between AI assistants without lo
 context-passport/
 ├── SKILL.md
 ├── README.md
+├── logo.png
 ├── CHANGELOG.md
 ├── LICENSE
 ├── templates/
