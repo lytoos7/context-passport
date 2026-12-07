@@ -12,13 +12,43 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # The validator fails (exit 1) when a likely secret is detected in any
+      # file it checks, so these steps double as the secret gate for CI.
       - name: Validate the shipped state template
-        run: python scripts/validate_passport.py templates/PROJECT-STATE.json
+        run: python3 scripts/validate_passport.py templates/PROJECT-STATE.json
       - name: Validate the filled sample state
-        run: python scripts/validate_passport.py examples/sample-project-state.json
+        run: python3 scripts/validate_passport.py examples/sample-project-state.json
       - name: Validate the registry template
-        run: python scripts/validate_passport.py templates/PROJECT-REGISTRY.json
+        run: python3 scripts/validate_passport.py templates/PROJECT-REGISTRY.json
       - name: Validate the Markdown passport template
-        run: python scripts/validate_passport.py templates/PROJECT-PASSPORT.md
+        run: python3 scripts/validate_passport.py templates/PROJECT-PASSPORT.md
+      - name: Validate the Markdown sample passport
+        run: python3 scripts/validate_passport.py examples/sample-project-passport.md
+      - name: Install the JSON Schema validator (CI only; the product itself stays dependency-free)
+        run: pip install jsonschema
+      - name: Validate shipped JSON files against schemas/*.schema.json
+        run: |
+          python3 - <<'EOF'
+          import json
+          from pathlib import Path
+          from jsonschema import Draft202012Validator
+
+          pairs = [
+              ("schemas/project-state.schema.json", "templates/PROJECT-STATE.json"),
+              ("schemas/project-state.schema.json", "examples/sample-project-state.json"),
+              ("schemas/project-registry.schema.json", "templates/PROJECT-REGISTRY.json"),
+          ]
+          failed = False
+          for schema_path, data_path in pairs:
+              schema = json.loads(Path(schema_path).read_text())
+              data = json.loads(Path(data_path).read_text())
+              errors = sorted(Draft202012Validator(schema).iter_errors(data), key=lambda e: e.path)
+              for error in errors:
+                  failed = True
+                  print(f"{data_path}: schema error at {list(error.path)}: {error.message}")
+              if not errors:
+                  print(f"{data_path}: OK against {schema_path}")
+          raise SystemExit(1 if failed else 0)
+          EOF
       - name: Run the validator test suite
-        run: python tests/run_tests.py
+        run: python3 tests/run_tests.py

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Automated tests for scripts/validate_passport.py. No third-party packages.
 
-Run from anywhere:  python tests/run_tests.py
+Run from anywhere:  python3 tests/run_tests.py
 Exit code 0 means every case behaved as expected.
 """
 import subprocess
@@ -32,8 +32,8 @@ CASES = [
      FIXTURES / "invalid-evidence-shape.json", 1, "missing required field: verification"),
     ("supersedes pointing nowhere fails",
      FIXTURES / "invalid-supersedes-ref.json", 1, "supersedes unknown decision id"),
-    ("planted API key warns but passes",
-     FIXTURES / "warning-secret.json", 0, "Possible common API key"),
+    ("planted API key fails validation (secrets are errors, not warnings)",
+     FIXTURES / "warning-secret.json", 1, "Possible common API key detected"),
     ("DONE task without evidence warns but passes",
      FIXTURES / "warning-done-no-evidence.json", 0, "DONE but has no evidence_ids"),
     ("DONE task backed by UNVERIFIED evidence warns but passes",
@@ -50,6 +50,18 @@ CASES = [
      FIXTURES / "invalid-passport.md", 1, "Missing required passport section"),
     ("missing file is a clean error",
      FIXTURES / "does-not-exist.json", 2, "file not found"),
+    ("JSON root that is a list is a validation error, not a crash",
+     FIXTURES / "invalid-root-list.json", 1, "JSON root must be an object"),
+    ("null collections are validation errors, not a crash",
+     FIXTURES / "invalid-null-collections.json", 1, "must be an array"),
+    ("evidence_ids as a string is a validation error, not per-character checks",
+     FIXTURES / "invalid-evidence-ids-string.json", 1, "evidence_ids must be an array"),
+    ("secret inside a registry fails validation",
+     FIXTURES / "invalid-registry-secret.json", 1, "Possible common API key detected"),
+    ("syntactically broken JSON is a clean error",
+     FIXTURES / "invalid-broken-json.json", 2, "invalid JSON"),
+    ("non-passport Markdown is skipped, not misvalidated as a passport",
+     ROOT / "templates" / "HANDOFF.md", 0, "is not a passport Markdown file"),
 ]
 
 

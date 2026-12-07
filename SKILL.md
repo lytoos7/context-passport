@@ -1,10 +1,10 @@
 ---
 name: context-passport
-version: 2.2.0
+version: 2.2.1
 description: A portable project-memory and AI handoff system. Use to migrate work between AI assistants, manage multiple projects, track decisions and evidence, detect contradictions, recover project state, and validate context exports.
 ---
 
-# Context Passport 2.2
+# Context Passport 2.2.1
 
 **Portable project context. Verified decisions. Safer AI handoffs.**
 
@@ -79,6 +79,8 @@ For every important claim, determine:
 
 Do not use confidence labels to make unsupported claims appear factual.
 
+In `PROJECT-STATE.json`, **Observed at** maps to the optional evidence field `observed_at` and **Confidence** to the optional evidence field `confidence` (`HIGH` / `MEDIUM` / `LOW`); both are defined in `schemas/project-state.schema.json`. A task's owner, when known, maps to the optional task field `owner`.
+
 #### Two status vocabularies, do not mix them
 
 Claim labels and decision statuses are different sets, used in different places:
@@ -90,6 +92,8 @@ A `USER_PREFERENCE` is recorded under preferences, not as a decision status. It 
 
 ### 4. Build the project record
 Use `templates/PROJECT-PASSPORT.md` for human-readable context and `templates/PROJECT-STATE.json` for structured state. If the user prefers one format, use that format and explain the tradeoff.
+
+> **The `templates/` folder is part of this skill.** The paths in this document are relative to the folder that contains `SKILL.md`. If you received `SKILL.md` on its own (pasted or attached without the rest of the package), the templates are not available to you: tell the user, ask them to supply the whole `context-passport` folder (or at least `SKILL.md` together with `templates/`), and do not invent a layout in the meantime.
 
 Required sections:
 - identity and outcome;
@@ -120,7 +124,7 @@ When moving to another assistant, include:
 4. `MIGRATION-MANIFEST.md` — files included, excluded, and redacted;
 5. `RECEIVING-AI-INSTRUCTIONS.md` — exact first steps and safety rules.
 
-Blank templates for all five files ship in `templates/` (`HANDOFF.md`, `PROJECT-PASSPORT.md`, `PROJECT-STATE.json`, `MIGRATION-MANIFEST.md`, `RECEIVING-AI-INSTRUCTIONS.md`). Start from them instead of inventing a layout.
+Blank templates for all five files ship in `templates/` (`HANDOFF.md`, `PROJECT-PASSPORT.md`, `PROJECT-STATE.json`, `MIGRATION-MANIFEST.md`, `RECEIVING-AI-INSTRUCTIONS.md`). Start from them instead of inventing a layout. If `templates/` is not available because `SKILL.md` was installed or pasted on its own, stop and ask the user for the full package instead of inventing a layout.
 
 Never claim the packet was installed, imported, or delivered unless the action actually happened.
 
@@ -147,7 +151,7 @@ Before sharing:
 
 ## Multi-project portfolio
 
-Use `templates/PROJECT-REGISTRY.json` to track multiple projects. Each entry should contain:
+Use `templates/PROJECT-REGISTRY.json` (from the `templates/` folder that ships with this skill) to track multiple projects. Each entry should contain:
 - stable `project_id`;
 - display name;
 - relative passport path;

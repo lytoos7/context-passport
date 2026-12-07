@@ -1,0 +1,31 @@
+{
+  "schema_version": "2.2.1",
+  "project": {
+    "project_id": "fixture",
+    "name": "Fixture",
+    "goal": "Exercise the validator",
+    "status": "IN_PROGRESS"
+  },
+  "decisions": [],
+  "evidence": [
+    {
+      "id": "EVD-001",
+      "claim": "A claim",
+      "source": "fixture",
+      "verification": "VERIFIED"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "A task",
+      "status": "TODO",
+      "next_step": "Do the next step",
+      "evidence_ids": "EVD-001"
+    }
+  ],
+  "privacy": {
+    "reviewed": true,
+    "redactions": []
+  }
+}

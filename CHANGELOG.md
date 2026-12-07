@@ -1,7 +1,16 @@
 # Changelog
 
+## 2.2.1
+- Replaced the truncated MIT license with the Lytoos commercial license (see `LICENSE`) and removed three internal media-generation artifact files from the repository root; `media-generation-*.json` is now git-ignored.
+- Validator hardening: malformed JSON (non-object root, `null` or wrongly typed collections, string `evidence_ids`, unhashable or mixed-type IDs, unreadable files) now produces validation errors instead of Python tracebacks.
+- Secret scanning is broader (Stripe, GitHub, AWS, Slack, JWT, Bearer, credentialed database URIs, more key formats), now also covers project registries, and a detected secret now **fails** validation instead of only warning. A `--strict` flag additionally fails on warnings.
+- Markdown validation now checks real section headings (including Preferences, Rejected options, Files and environment, Change history, and Open questions) instead of raw substrings, and non-passport Markdown files (such as `HANDOFF.md`) are skipped instead of being misvalidated as passports.
+- The validator now checks the schema fields it previously skipped: `constraints`, `preferences`, `rejected_options`, `success_criteria`, `open_questions`, `schema_version` type, `privacy.reviewed`/`privacy.redactions` types, duplicate risk IDs, and self-referential `supersedes`.
+- Both JSON Schemas now set `"additionalProperties": false` and define the optional evidence fields `observed_at`/`confidence` and the optional task field `owner` that SKILL.md describes; CI validates the shipped JSON files against the schemas.
+- Documentation: the standalone-`SKILL.md` flow now states everywhere that the whole package (or at least `SKILL.md` plus `templates/`) must be installed or attached; platform notes cover ChatGPT/Custom GPTs, Claude Projects, Cursor, Windsurf, and GitHub Copilot; version references are aligned on 2.2.1; the sample passport matches the template (Date column, Files and environment, Change history, Open questions, Explicitly rejected, one project name); the open-source Contributing section was replaced with buyer Support and license terms.
+- Test suite grew from 18 to 24 cases, including malformed-JSON and secret-failure regressions.
+
 ## 2.2.0
-- Created the official GitHub release for the 2.x line (the 2.1.0 files shipped without one).
 - Validation now covers all three passport formats with one script: JSON project state, JSON project registry (new `schemas/project-registry.schema.json`), and Markdown passports (required-section check).
 - Structured the last two free-form arrays in the state schema: `risks` entries now require `id`, `description`, and `type` (`ASSUMPTION`, `OPEN`, or `RISK`), and `files` entries require a `path`.
 - The validator now warns when a task is marked `DONE` but the evidence it cites is still `UNVERIFIED`.

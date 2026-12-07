@@ -1,4 +1,4 @@
-# Context Passport 2.2
+# Context Passport 2.2.1
 
 <p align="center">
   <img src="logo.png" alt="Context Passport logo" width="320">
@@ -10,7 +10,7 @@ Context Passport helps people move ongoing work between AI assistants without lo
 
 > Context Passport does not create shared memory between AI providers. It creates a portable, verifiable handoff that the user controls.
 
-## What's new in 2.0
+## What's new in 2.2
 
 | Capability | What it adds |
 |---|---|
@@ -20,12 +20,12 @@ Context Passport helps people move ongoing work between AI assistants without lo
 | Evidence Ledger | Sources and verification status for important claims |
 | Decision History | Superseded decisions remain visible instead of disappearing |
 | Privacy Gate | Secret scanning guidance and redaction manifest |
-| Validator | A dependency-free Python script for basic JSON passport checks |
+| Validator | A dependency-free Python script that validates all three passport formats (JSON state, JSON registry, Markdown) and fails when a likely secret is detected |
 | Recovery Mode | Reconstructs project state from supplied files with uncertainty labels |
 
 ## Quick start
 
-1. Open the `SKILL.md` instructions in an AI assistant that supports custom skills, or attach/paste them into a chat.
+1. Install the **whole package**, not `SKILL.md` alone: copy the entire `context-passport` folder into your assistant's skill location (see `adapters/PLATFORM-NOTES.md`), or attach `SKILL.md` **together with the files in `templates/`**. `SKILL.md` refers to `templates/` throughout; on its own it cannot load them.
 2. Provide the project files, existing documentation, and any previous passport.
 3. Ask: **"Use Context Passport to initialize this project."**
 4. Save the generated passport in your project repository.
@@ -79,19 +79,22 @@ context-passport/
 
 ## Validate a structured passport
 
-Requires Python 3.9+ and no third-party packages.
+Requires Python 3.9+ and no third-party packages. If Python is not installed yet, get it from https://www.python.org/downloads/ (Windows/macOS) or your Linux distribution's package manager, then reopen the terminal. Use `python3` on macOS/Linux and `python` (or `py`) on Windows.
+
+First move into the extracted package folder, then run the validator from there:
 
 ```bash
-python scripts/validate_passport.py templates/PROJECT-STATE.json
+cd context-passport
+python3 scripts/validate_passport.py templates/PROJECT-STATE.json
 ```
 
-The same script validates all three passport formats, mirroring the schemas in `schemas/`: a JSON project state (`PROJECT-STATE.json`), a JSON project registry (`PROJECT-REGISTRY.json`), and a Markdown passport (`PROJECT-PASSPORT.md`, checked for its required sections). For JSON state it checks required top-level and per-entry fields (including decision `claim` and `source`, and task `title` and `next_step`), supported project, task, and decision statuses, duplicate IDs, evidence, risk, and file entry structure, cross-references (task `evidence_ids` must exist, a decision's `supersedes` must name an existing decision), a warning when a `DONE` task rests on unverified evidence, and likely secret patterns. It is a basic local quality check, not a guarantee that a file contains no sensitive information. Run the automated test suite with `python tests/run_tests.py`.
+The same script validates all three passport formats, mirroring the schemas in `schemas/`: a JSON project state (`PROJECT-STATE.json`), a JSON project registry (`PROJECT-REGISTRY.json`), and a Markdown passport (`PROJECT-PASSPORT.md`, checked for its required section headings; other Markdown files such as `HANDOFF.md` are skipped, not misvalidated). For JSON state it checks required top-level and per-entry fields (including decision `claim` and `source`, and task `title` and `next_step`), the `constraints`, `preferences`, `rejected_options`, `success_criteria`, and `open_questions` string arrays, supported project, task, and decision statuses, duplicate IDs (including risks), evidence, risk, and file entry structure, cross-references (task `evidence_ids` must exist and be an array, a decision's `supersedes` must name an existing decision and cannot name itself), the types of `schema_version`, `privacy.reviewed`, and `privacy.redactions`, a warning when a `DONE` task rests on unverified evidence, and likely secret patterns. A detected likely secret is an **error**: the file fails validation. Malformed input (a non-object JSON root, `null` collections, a string where an array belongs) is reported as validation errors, not a crash. It is a local quality check, not a guarantee that a file contains no sensitive information. Run the automated test suite with `python3 tests/run_tests.py`.
 
 ## Compatibility
 
 The skill's core is plain Markdown and the data format is JSON. Use each platform's current custom-skill or instruction-import workflow. Installation paths and capabilities differ by product and version; see [`adapters/PLATFORM-NOTES.md`](adapters/PLATFORM-NOTES.md).
 
-For platforms without skill loading, attach `SKILL.md` and the project passport to the conversation.
+For platforms without skill loading, attach `SKILL.md`, the files in `templates/`, and the project passport to the conversation. `SKILL.md` on its own is not enough, because it loads its layouts from `templates/`.
 
 ## Security
 
@@ -109,13 +112,8 @@ For platforms without skill loading, attach `SKILL.md` and the project passport 
 - The validator is heuristic and may miss secrets or flag harmless strings.
 - Actual import behavior depends on the destination platform.
 
-## Contributing
+## Support and license
 
-Please include:
-1. The user problem being solved.
-2. A concrete before/after example.
-3. Compatibility and version notes.
-4. Privacy and security implications.
-5. A reproducible test or manual verification checklist.
+Context Passport is a commercial product by Lytoos, distributed under the license in `LICENSE`: one buyer may install, customize, and use it for their own projects, and the passports and handoff packets they create with it are fully theirs. Redistribution or resale of the package itself is not permitted.
 
-Prefer small, testable improvements over generic prompt collections.
+Questions about licensing, multi-project use, or a file that does not work as documented: contact Lytoos through the marketplace where you bought the product. Include the product version (see the top of this README), your platform and its version, and the exact validator output if the validator is involved.

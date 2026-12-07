@@ -1,5 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
     "properties": {
         "constraints": {
             "items": {
@@ -9,6 +10,7 @@
         },
         "decisions": {
             "items": {
+                "additionalProperties": false,
                 "properties": {
                     "approved_by": {
                         "type": [
@@ -58,9 +60,17 @@
         },
         "evidence": {
             "items": {
+                "additionalProperties": false,
                 "properties": {
                     "claim": {
                         "type": "string"
+                    },
+                    "confidence": {
+                        "enum": [
+                            "HIGH",
+                            "MEDIUM",
+                            "LOW"
+                        ]
                     },
                     "freshness": {
                         "enum": [
@@ -71,6 +81,12 @@
                     },
                     "id": {
                         "type": "string"
+                    },
+                    "observed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "source": {
                         "type": "string"
@@ -94,6 +110,7 @@
         },
         "files": {
             "items": {
+                "additionalProperties": false,
                 "properties": {
                     "must_inspect": {
                         "type": "boolean"
@@ -125,6 +142,7 @@
             "type": "array"
         },
         "privacy": {
+            "additionalProperties": false,
             "properties": {
                 "redactions": {
                     "items": {
@@ -143,6 +161,7 @@
             "type": "object"
         },
         "project": {
+            "additionalProperties": false,
             "properties": {
                 "current_phase": {
                     "type": [
@@ -193,6 +212,7 @@
         },
         "risks": {
             "items": {
+                "additionalProperties": false,
                 "properties": {
                     "description": {
                         "type": "string"
@@ -234,6 +254,7 @@
         },
         "tasks": {
             "items": {
+                "additionalProperties": false,
                 "properties": {
                     "blocker": {
                         "type": [
@@ -252,6 +273,12 @@
                     },
                     "next_step": {
                         "type": "string"
+                    },
+                    "owner": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "status": {
                         "enum": [
