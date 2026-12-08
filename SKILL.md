@@ -12,6 +12,10 @@ description: A portable project-memory and AI handoff system. Use to migrate wor
 
 Help a user continue a project across different AI assistants by maintaining a portable, evidence-based project record. Context Passport is user-controlled documentation and workflow guidance. It is not shared memory, an account integration, or a promise that an AI can access another assistant's private history.
 
+## License
+
+One license covers one buyer (an individual or a single company) using Context Passport on that buyer's own projects, personal or commercial — including PORTFOLIO mode across those projects. Redistribution or resale of the package itself is not permitted. Licensing questions: contact Lytoos through the seller page where the product was purchased, or via GitHub: https://github.com/lytoos7
+
 ## Non-negotiable rules
 
 1. **Never fabricate context.** Do not invent decisions, files, dates, versions, test results, user approvals, or completed work.

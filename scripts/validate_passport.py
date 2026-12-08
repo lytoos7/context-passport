@@ -12,7 +12,9 @@ Handles three inputs, detected from the file contents and extension:
 
 Malformed input produces validation errors, never a traceback.
 Detected secrets are errors: a file that appears to contain a secret
-fails validation. Keep the JSON checks in sync with the schema files.
+fails validation. The JSON checks are driven by the schema files in
+schemas/ when they are present (additionalProperties, field types,
+enums); without them, built-in fallback checks cover the same fields.
 """
 import argparse
 import json
@@ -60,8 +62,8 @@ SECRET_PATTERNS = [
     ("JSON web token", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b")),
     ("Bearer token", re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{16,}")),
     ("database URI with credentials", re.compile(r"[a-z][a-z0-9+.-]*://[^\s:/@]+:[^\s/@]{4,}@", re.I)),
-    ("token assignment", re.compile(r"(?i)\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|auth[_-]?token|secret[_-]?key)\s*[:=]\s*['\"]?[A-Za-z0-9._~+/=-]{12,}")),
-    ("password assignment", re.compile(r"(?i)\bpassword\s*[:=]\s*['\"]?\S{8,}")),
+    ("token assignment", re.compile(r"(?i)\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|auth[_-]?token|secret[_-]?key)(?:\*\*)?\\?[\"']?\s*[:=]\s*(?:\*\*)?\s*(?!\\?[\"']?(?:\[?REDACTED\]?\b|\*{3,}|example\b|your[-_]))\\?[\"']?[A-Za-z0-9._~+/=-]{12,}")),
+    ("password assignment", re.compile(r"(?i)\bpassword(?:\*\*)?\\?[\"']?\s*[:=]\s*(?:\*\*)?\s*(?!\\?[\"']?(?:\[?REDACTED\]?\b|\*{3,}|example\b|your[-_ ]|changeme\b|placeholder\b))\\?[\"']?\S{8,}")),
 ]
 
 
@@ -72,6 +74,140 @@ def scan_secrets(raw):
         for label, pattern in SECRET_PATTERNS
         if pattern.search(raw)
     ]
+
+
+CONFIDENCE_STATES = {"HIGH", "MEDIUM", "LOW"}
+SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schemas"
+_TYPE_CHECKS = {
+    "string": lambda value: isinstance(value, str),
+    "boolean": lambda value: isinstance(value, bool),
+    "null": lambda value: value is None,
+    "array": lambda value: isinstance(value, list),
+    "object": lambda value: isinstance(value, dict),
+}
+_TYPE_PHRASES = {
+    "string": "a string",
+    "boolean": "a boolean",
+    "null": "null",
+    "array": "an array",
+    "object": "an object",
+}
+# Used only when a schema file cannot be read: the allowed keys and the
+# evidence enums the shipped schemas define, kept as a manual fallback.
+FALLBACK_STATE_KEYS = {
+    "": {"schema_version", "project", "decisions", "evidence", "tasks",
+         "privacy", "constraints", "preferences", "rejected_options",
+         "success_criteria", "open_questions", "risks", "files"},
+    "project": {"project_id", "name", "goal", "status", "current_phase",
+                "last_verified"},
+    "evidence": {"id", "claim", "source", "verification", "freshness",
+                 "confidence", "observed_at"},
+    "decisions": {"id", "claim", "status", "source", "supersedes",
+                  "approved_by", "date"},
+    "tasks": {"id", "title", "status", "next_step", "owner", "blocker",
+              "evidence_ids"},
+    "risks": {"id", "description", "type", "impact", "how_to_verify"},
+    "files": {"path", "purpose", "must_inspect"},
+    "privacy": {"reviewed", "redactions"},
+}
+FALLBACK_REGISTRY_KEYS = {
+    "": {"registry_version", "projects"},
+    "projects": {"project_id", "name", "passport_path", "status",
+                 "next_action", "last_verified"},
+}
+
+
+def load_schema(filename):
+    """Read a shipped JSON Schema; return None when it is unavailable."""
+    try:
+        return json.loads((SCHEMA_DIR / filename).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+
+
+def check_schema(value, schema, path, errors):
+    """Apply the subset of JSON Schema the shipped schemas use.
+
+    Covers type (single or list), enum, required, properties,
+    additionalProperties: false, items, and minLength — enough to keep
+    this validator in parity with schemas/*.schema.json without any
+    third-party dependency.
+    """
+    label = path or "top level"
+    types = schema.get("type")
+    if types is not None:
+        type_list = types if isinstance(types, list) else [types]
+        if not any(_TYPE_CHECKS[t](value) for t in type_list if t in _TYPE_CHECKS):
+            if len(type_list) == 1:
+                errors.append(f"{label} must be {_TYPE_PHRASES[type_list[0]]}")
+            else:
+                names = " or ".join(_TYPE_PHRASES[t] for t in type_list)
+                errors.append(f"{label} must be {names}")
+            return
+    enum = schema.get("enum")
+    if enum is not None and value not in enum:
+        errors.append(
+            f"{label} has invalid value {value!r}; expected one of: {', '.join(enum)}"
+        )
+        return
+    if isinstance(value, str) and "minLength" in schema:
+        if len(value) < schema["minLength"]:
+            errors.append(f"{label} must not be empty")
+    if isinstance(value, dict):
+        for key in schema.get("required", []):
+            if key not in value:
+                errors.append(f"{label} is missing required field: {key}")
+        properties = schema.get("properties", {})
+        if schema.get("additionalProperties") is False:
+            for key in value:
+                if key not in properties:
+                    if path:
+                        errors.append(
+                            f"{label} contains unknown field '{key}' "
+                            "(not allowed by the schema)"
+                        )
+                    else:
+                        errors.append(
+                            f"Unknown field '{key}' at the top level "
+                            "(not allowed by the schema)"
+                        )
+        for key, subschema in properties.items():
+            if key in value:
+                child = f"{path}.{key}" if path else key
+                check_schema(value[key], subschema, child, errors)
+    if isinstance(value, list) and isinstance(schema.get("items"), dict):
+        for index, item in enumerate(value):
+            check_schema(item, schema["items"], f"{path}[{index}]", errors)
+
+
+def check_fallback_keys(data, allowed, errors):
+    """additionalProperties fallback for when a schema file is missing."""
+    for key in data:
+        if key not in allowed.get("", set()):
+            errors.append(
+                f"Unknown field '{key}' at the top level (not allowed by the schema)"
+            )
+    for section in ["project", "privacy"]:
+        value = data.get(section)
+        if isinstance(value, dict):
+            for key in value:
+                if key not in allowed.get(section, set()):
+                    errors.append(
+                        f"{section} contains unknown field '{key}' "
+                        "(not allowed by the schema)"
+                    )
+    for collection in ["decisions", "evidence", "tasks", "risks", "files"]:
+        items = data.get(collection)
+        if not isinstance(items, list):
+            continue
+        for index, item in enumerate(items):
+            if isinstance(item, dict):
+                for key in item:
+                    if key not in allowed.get(collection, set()):
+                        errors.append(
+                            f"{collection}[{index}] contains unknown field '{key}' "
+                            "(not allowed by the schema)"
+                        )
 
 
 def find_duplicates(ids):
@@ -143,6 +279,16 @@ def validate_registry(data, raw):
         errors.append("Missing required top-level field: registry_version")
     elif not isinstance(version, str):
         errors.append("registry_version must be a string")
+    registry_schema = load_schema("project-registry.schema.json")
+    if registry_schema is not None:
+        check_schema(data, registry_schema, "", errors)
+    else:
+        for key in data:
+            if key not in FALLBACK_REGISTRY_KEYS[""]:
+                errors.append(
+                    f"Unknown field '{key}' at the top level "
+                    "(not allowed by the schema)"
+                )
     projects = data.get("projects", [])
     if not isinstance(projects, list):
         errors.append("projects must be an array")
@@ -155,6 +301,18 @@ def validate_registry(data, raw):
         for field in ["project_id", "name", "passport_path", "status", "next_action"]:
             if not entry.get(field):
                 errors.append(f"projects[{index}] is missing required field: {field}")
+            elif not isinstance(entry.get(field), str):
+                errors.append(f"projects[{index}] {field} must be a string")
+        if registry_schema is None:
+            for key in entry:
+                if key not in FALLBACK_REGISTRY_KEYS["projects"]:
+                    errors.append(
+                        f"projects[{index}] contains unknown field '{key}' "
+                        "(not allowed by the schema)"
+                    )
+        last_verified = entry.get("last_verified")
+        if last_verified is not None and not isinstance(last_verified, str):
+            errors.append(f"projects[{index}] last_verified must be a string")
         status = entry.get("status")
         if not isinstance(status, str) or status not in PROJECT_STATES:
             errors.append(f"projects[{index}] has invalid status: {status}")
@@ -167,7 +325,7 @@ def validate_registry(data, raw):
     if duplicates:
         errors.append(f"Duplicate project IDs in registry: {', '.join(duplicates)}")
     errors.extend(scan_secrets(raw))
-    return errors, warnings
+    return list(dict.fromkeys(errors)), warnings
 
 
 def validate_markdown(raw):
@@ -209,6 +367,16 @@ def validate_state(data, raw):
     if not isinstance(project_status, str) or project_status not in PROJECT_STATES:
         errors.append(f"Invalid project.status: {project_status}")
 
+    state_schema = load_schema("project-state.schema.json")
+    if state_schema is not None:
+        check_schema(data, state_schema, "", errors)
+    else:
+        check_fallback_keys(data, FALLBACK_STATE_KEYS, errors)
+        for key in ["project_id", "name", "goal"]:
+            value = project.get(key)
+            if value is not None and not isinstance(value, str):
+                errors.append(f"project.{key} must be a string")
+
     for key in STRING_ARRAY_FIELDS:
         if key not in data:
             continue
@@ -240,6 +408,18 @@ def validate_state(data, raw):
                 not isinstance(freshness, str) or freshness not in FRESHNESS_STATES
             ):
                 errors.append(f"evidence[{index}] has invalid freshness: {freshness}")
+            if state_schema is None:
+                confidence = item.get("confidence")
+                if confidence is not None and (
+                    not isinstance(confidence, str)
+                    or confidence not in CONFIDENCE_STATES
+                ):
+                    errors.append(
+                        f"evidence[{index}] has invalid confidence: {confidence}"
+                    )
+                observed_at = item.get("observed_at")
+                if observed_at is not None and not isinstance(observed_at, str):
+                    errors.append(f"evidence[{index}] observed_at must be a string")
 
     for index, decision in enumerate(as_list(data, "decisions", [])):
         if not isinstance(decision, dict):
@@ -331,7 +511,7 @@ def validate_state(data, raw):
             errors.append("privacy.redactions must be an array of strings")
 
     errors.extend(scan_secrets(raw))
-    return errors, warnings
+    return list(dict.fromkeys(errors)), warnings
 
 
 def main():

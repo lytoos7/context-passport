@@ -114,6 +114,6 @@ For platforms without skill loading, attach `SKILL.md`, the files in `templates/
 
 ## Support and license
 
-Context Passport is a commercial product by Lytoos, distributed under the license in `LICENSE`: one buyer may install, customize, and use it for their own projects, and the passports and handoff packets they create with it are fully theirs. Redistribution or resale of the package itself is not permitted.
+Context Passport is a commercial product by Lytoos, distributed under the license in `LICENSE`: one license covers one buyer (an individual or a single company) who may install, customize, and use it on that buyer's own projects, personal or commercial, and the passports and handoff packets they create with it are fully theirs. Redistribution or resale of the package itself is not permitted.
 
-Questions about licensing, multi-project use, or a file that does not work as documented: contact Lytoos through the marketplace where you bought the product. Include the product version (see the top of this README), your platform and its version, and the exact validator output if the validator is involved.
+Questions about licensing or a file that does not work as documented: contact Lytoos through the seller page where you purchased this product, or via GitHub: https://github.com/lytoos7. Include the product version (see the top of this README), your platform and its version, and the exact validator output if the validator is involved.

@@ -1,0 +1,87 @@
+{
+  "constraints": [
+    "Never commit credentials or API keys.",
+    "Do not change the approved brand name without asking."
+  ],
+  "decisions": [
+    {
+      "approved_by": "User",
+      "claim": "Use a responsive layout",
+      "date": null,
+      "id": "DEC-001",
+      "source": "User brief supplied for this example",
+      "status": "CONFIRMED",
+      "supersedes": null
+    }
+  ],
+  "evidence": [
+    {
+      "claim": "A homepage draft was reported to exist",
+      "freshness": "NEEDS_RECHECK",
+      "id": "EVD-001",
+      "source": "Example brief",
+      "verification": "UNVERIFIED",
+      "observed_at": 123
+    }
+  ],
+  "files": [],
+  "open_questions": [
+    "Hosting provider unknown",
+    "Form backend unknown"
+  ],
+  "preferences": [
+    "Simple navigation.",
+    "Accessible contrast and readable type."
+  ],
+  "privacy": {
+    "redactions": [],
+    "reviewed": true
+  },
+  "project": {
+    "current_phase": "Implementation review",
+    "goal": "Publish a responsive product catalogue with a working enquiry form.",
+    "last_verified": null,
+    "name": "Small Storefront",
+    "project_id": "sample-storefront",
+    "status": "IN_PROGRESS"
+  },
+  "rejected_options": [],
+  "risks": [
+    {
+      "description": "Hosting provider unknown",
+      "id": "RSK-001",
+      "type": "OPEN"
+    },
+    {
+      "description": "Form backend unknown",
+      "id": "RSK-002",
+      "type": "OPEN"
+    }
+  ],
+  "schema_version": "2.2.1",
+  "success_criteria": [
+    "Product catalogue works on mobile and desktop.",
+    "Enquiry form validates required fields.",
+    "Deployment is reachable and manually checked."
+  ],
+  "tasks": [
+    {
+      "blocker": null,
+      "evidence_ids": [],
+      "id": "TASK-001",
+      "next_step": "List files and inspect entry points",
+      "status": "TODO",
+      "title": "Inspect repository structure"
+    },
+    {
+      "blocker": null,
+      "evidence_ids": [
+        "EVD-001"
+      ],
+      "id": "TASK-002",
+      "next_step": "Inspect form code and test validation",
+      "status": "UNVERIFIED",
+      "title": "Verify enquiry form"
+    }
+  ]
+}
