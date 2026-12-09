@@ -62,8 +62,8 @@ SECRET_PATTERNS = [
     ("JSON web token", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b")),
     ("Bearer token", re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{16,}")),
     ("database URI with credentials", re.compile(r"[a-z][a-z0-9+.-]*://[^\s:/@]+:[^\s/@]{4,}@", re.I)),
-    ("token assignment", re.compile(r"(?i)\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|auth[_-]?token|secret[_-]?key)(?:\*\*)?\\?[\"']?\s*[:=]\s*(?:\*\*)?\s*(?!\\?[\"']?(?:\[?REDACTED\]?\b|\*{3,}|example\b|your[-_]))\\?[\"']?[A-Za-z0-9._~+/=-]{12,}")),
-    ("password assignment", re.compile(r"(?i)\bpassword(?:\*\*)?\\?[\"']?\s*[:=]\s*(?:\*\*)?\s*(?!\\?[\"']?(?:\[?REDACTED\]?\b|\*{3,}|example\b|your[-_ ]|changeme\b|placeholder\b))\\?[\"']?\S{8,}")),
+    ("token assignment", re.compile(r"(?i)\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|auth[_-]?token|secret[_-]?key)(?:\*\*)?\\?[\"']?\s*[:=]\s*(?:\*\*)?\s*(?!\\?[\"']?`?(?:\[?REDACTED\]?\b|\*{3,}|example\b|your[-_]))\\?[\"']?`?[A-Za-z0-9._~+/=-]{12,}")),
+    ("password assignment", re.compile(r"(?i)\bpassword(?:\*\*)?\\?[\"']?\s*[:=]\s*(?:\*\*)?\s*(?!\\?[\"']?`?(?:\[?REDACTED\]?\b|\*{3,}|example\b|your[-_ ]|changeme\b|placeholder\b))\\?[\"']?`?\S{8,}")),
 ]
 
 
@@ -292,7 +292,8 @@ def validate_registry(data, raw):
     projects = data.get("projects", [])
     if not isinstance(projects, list):
         errors.append("projects must be an array")
-        return errors, warnings
+        errors.extend(scan_secrets(raw))
+        return list(dict.fromkeys(errors)), warnings
     ids = []
     for index, entry in enumerate(projects):
         if not isinstance(entry, dict):

@@ -44,7 +44,9 @@
         "project_id": "sample-storefront",
         "status": "IN_PROGRESS"
     },
-    "rejected_options": [],
+    "rejected_options": [
+        "A multi-page checkout flow; the catalogue only needs an enquiry form."
+    ],
     "risks": [
         {
             "description": "Hosting provider unknown",

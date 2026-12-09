@@ -80,6 +80,12 @@ CASES = [
      FIXTURES / "invalid-evidence-observed-at.json", 1, "evidence[0].observed_at must be a string or null"),
     ("unknown registry key fails (additionalProperties parity with the schema)",
      FIXTURES / "invalid-registry-unknown-key.json", 1, "Unknown field 'comment'"),
+    ("secret in a registry whose projects is not a list is still scanned",
+     FIXTURES / "invalid-registry-projects-secret.json", 1, "Possible common API key detected"),
+    ("backticked [REDACTED] placeholder passes (not a secret)",
+     FIXTURES / "valid-registry-backtick-redacted.json", 0, "PASSED"),
+    ("backticked real password still fails validation",
+     FIXTURES / "invalid-registry-backtick-secret.json", 1, "Possible password assignment detected"),
 ]
 
 
