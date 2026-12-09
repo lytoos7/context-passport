@@ -1,6 +1,6 @@
 # Platform notes
 
-Context Passport 2.2.1 uses portable Markdown instructions and JSON state. The host platform must support loading or receiving these files.
+Context Passport 2.2.2 uses portable Markdown instructions and JSON state. The host platform must support loading or receiving these files.
 
 **Install the whole folder, never `SKILL.md` alone.** `SKILL.md` loads its layouts from `templates/`, so wherever the instructions below name a skill folder, copy the entire `context-passport` package (`SKILL.md`, `templates/`, and the rest) into it. If a platform only accepts pasted or attached files, attach `SKILL.md` together with the files in `templates/`.
 

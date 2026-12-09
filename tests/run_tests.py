@@ -13,6 +13,8 @@ VALIDATOR = ROOT / "scripts" / "validate_passport.py"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 # (label, file, expected exit code, substring that must appear in output)
+# A case may add a 5th element (extra CLI arguments, e.g. ["--strict"]) and
+# a 6th (a substring that must NOT appear, e.g. a duplicated error message).
 CASES = [
     ("template passes (privacy warning is intentional)",
      ROOT / "templates" / "PROJECT-STATE.json", 0, "Privacy review is not marked complete"),
@@ -20,8 +22,9 @@ CASES = [
      ROOT / "examples" / "sample-project-state.json", 0, "PASSED"),
     ("duplicate task IDs fail",
      FIXTURES / "invalid-duplicate-ids.json", 1, "Duplicate IDs in tasks"),
-    ("claim label used as decision status fails",
-     FIXTURES / "invalid-status.json", 1, "invalid status: USER_PREFERENCE"),
+    ("claim label used as decision status fails (reported once, by the schema check)",
+     FIXTURES / "invalid-status.json", 1, "decisions[0].status has invalid value 'USER_PREFERENCE'",
+     [], "has invalid status: USER_PREFERENCE"),
     ("decision without claim fails",
      FIXTURES / "invalid-missing-claim.json", 1, "missing required field: claim"),
     ("task without next_step fails",
@@ -86,22 +89,48 @@ CASES = [
      FIXTURES / "valid-registry-backtick-redacted.json", 0, "PASSED"),
     ("backticked real password still fails validation",
      FIXTURES / "invalid-registry-backtick-secret.json", 1, "Possible password assignment detected"),
+    ("secret inside a non-object JSON root is still scanned",
+     FIXTURES / "invalid-root-list-secret.json", 1, "Possible common API key detected"),
+    ("backticked key with a real password fails validation",
+     FIXTURES / "invalid-registry-backtick-key-secret.json", 1, "Possible password assignment detected"),
+    ("backticked key with a [REDACTED] placeholder passes",
+     FIXTURES / "valid-registry-backtick-key-redacted.json", 0, "PASSED"),
+    ("backticked key with a real token fails validation",
+     FIXTURES / "invalid-registry-backtick-token-secret.json", 1, "Possible token assignment detected"),
+    ("backticked key with a [REDACTED] token placeholder passes",
+     FIXTURES / "valid-registry-backtick-token-redacted.json", 0, "PASSED"),
+    ("credential glued to a [REDACTED] prefix fails validation",
+     FIXTURES / "invalid-glued-redacted.json", 1, "Possible password assignment detected"),
+    ("invalid project status is reported once, by the schema check",
+     FIXTURES / "invalid-project-status.json", 1, "project.status has invalid value 'BOGUS'",
+     [], "Invalid project.status"),
+    ("--strict fails on a warnings-only file",
+     FIXTURES / "warning-done-no-evidence.json", 1, "FAILED", ["--strict"]),
+    ("--strict still passes a clean file",
+     ROOT / "examples" / "sample-project-state.json", 0, "PASSED", ["--strict"]),
 ]
 
 
 def main():
     failures = 0
-    for label, path, want_code, want_text in CASES:
+    for case in CASES:
+        label, path, want_code, want_text = case[:4]
+        extra_args = case[4] if len(case) > 4 else []
+        forbidden = case[5] if len(case) > 5 else None
         result = subprocess.run(
-            [sys.executable, str(VALIDATOR), str(path)],
+            [sys.executable, str(VALIDATOR), *extra_args, str(path)],
             capture_output=True, text=True,
         )
         output = result.stdout + result.stderr
         ok = result.returncode == want_code and want_text in output
+        if forbidden is not None and forbidden in output:
+            ok = False
         print(f"{'PASS' if ok else 'FAIL'}: {label}")
         if not ok:
             failures += 1
             print(f"  expected exit {want_code} and text {want_text!r}")
+            if forbidden is not None:
+                print(f"  text that must not appear: {forbidden!r}")
             print(f"  got exit {result.returncode} and output:\n{output}")
     print(f"\n{len(CASES) - failures}/{len(CASES)} tests passed")
     return 1 if failures else 0

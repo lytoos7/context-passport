@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.2 - 2026-12-09
+- A JSON file whose root is not an object (for example a list) is now secret-scanned before validation returns, so a credential embedded in it is reported specifically instead of only producing the root-type error; the exit code is unchanged.
+- The secret scanner now accepts a backtick after the key as well as around the value (`` `password`: `secret` `` and `` `api_key`: `token` `` in Markdown notes), in both directions: backticked real credentials are detected and backticked `[REDACTED]` placeholders still pass. The redaction exemption is now strict — only a complete `[REDACTED]` or bare `REDACTED` placeholder qualifies, so a credential glued to a placeholder prefix (`password: [REDACTED]realpassword`) is detected instead of slipping through.
+- Invalid enum values (project status, decision/task status, evidence verification/freshness, risk type, registry status) are no longer reported twice when the shipped schemas are loaded: the schema check reports each one, and the built-in manual checks now only run for those fields when a schema file is unavailable, so fallback coverage is unchanged.
+- Test suite grew from 36 to 45 cases, including regressions for the non-object-root secret scan, backticked password and token assignments in both directions, the glued-placeholder credential, single-report enum errors, and the previously untested `--strict` flag (warnings-only file fails, clean file still passes).
+
 ## 2.2.1
 - Replaced the truncated MIT license with the Lytoos commercial license (see `LICENSE`) and removed three internal media-generation artifact files from the repository root; `media-generation-*.json` is now git-ignored.
 - Validator hardening: malformed JSON (non-object root, `null` or wrongly typed collections, string `evidence_ids`, unhashable or mixed-type IDs, unreadable files) now produces validation errors instead of Python tracebacks.

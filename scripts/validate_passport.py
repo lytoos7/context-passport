@@ -62,8 +62,8 @@ SECRET_PATTERNS = [
     ("JSON web token", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b")),
     ("Bearer token", re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{16,}")),
     ("database URI with credentials", re.compile(r"[a-z][a-z0-9+.-]*://[^\s:/@]+:[^\s/@]{4,}@", re.I)),
-    ("token assignment", re.compile(r"(?i)\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|auth[_-]?token|secret[_-]?key)(?:\*\*)?\\?[\"']?\s*[:=]\s*(?:\*\*)?\s*(?!\\?[\"']?`?(?:\[?REDACTED\]?\b|\*{3,}|example\b|your[-_]))\\?[\"']?`?[A-Za-z0-9._~+/=-]{12,}")),
-    ("password assignment", re.compile(r"(?i)\bpassword(?:\*\*)?\\?[\"']?\s*[:=]\s*(?:\*\*)?\s*(?!\\?[\"']?`?(?:\[?REDACTED\]?\b|\*{3,}|example\b|your[-_ ]|changeme\b|placeholder\b))\\?[\"']?`?\S{8,}")),
+    ("token assignment", re.compile(r"(?i)\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|auth[_-]?token|secret[_-]?key)(?:\*\*)?`?\\?[\"']?\s*[:=]\s*(?:\*\*)?\s*(?!\\?[\"']?`?(?:(?:\[REDACTED\]|REDACTED\b)(?![A-Za-z0-9_])|\*{3,}|example\b|your[-_]))\\?[\"']?`?[A-Za-z0-9._~+/=-]{12,}")),
+    ("password assignment", re.compile(r"(?i)\bpassword(?:\*\*)?`?\\?[\"']?\s*[:=]\s*(?:\*\*)?\s*(?!\\?[\"']?`?(?:(?:\[REDACTED\]|REDACTED\b)(?![A-Za-z0-9_])|\*{3,}|example\b|your[-_ ]|changeme\b|placeholder\b))\\?[\"']?`?\S{8,}")),
 ]
 
 
@@ -229,8 +229,14 @@ def as_list(data, key, errors):
     return value
 
 
-def check_collection(data, collection, state_key, allowed, required_fields, errors):
-    """Validate one ledger collection; return the set of its string IDs."""
+def check_collection(data, collection, state_key, allowed, required_fields, errors,
+                     schema_covers_enum=False):
+    """Validate one ledger collection; return the set of its string IDs.
+
+    When the shipped schema was loaded, check_schema already reports an
+    invalid state value for these fields; the manual check is then skipped
+    so the same problem is not reported twice in different words.
+    """
     items = data.get(collection, [])
     if not isinstance(items, list):
         errors.append(f"{collection} must be an array")
@@ -250,7 +256,8 @@ def check_collection(data, collection, state_key, allowed, required_fields, erro
             ids.append(item_id)
         state = item.get(state_key)
         if not isinstance(state, str) or state not in allowed:
-            errors.append(f"{collection}[{index}] has invalid {state_key}: {state}")
+            if not schema_covers_enum:
+                errors.append(f"{collection}[{index}] has invalid {state_key}: {state}")
     duplicates = find_duplicates(ids)
     if duplicates:
         errors.append(f"Duplicate IDs in {collection}: {', '.join(duplicates)}")
@@ -273,7 +280,9 @@ def report(errors, warnings, strict=False):
 def validate_registry(data, raw):
     errors, warnings = [], []
     if not isinstance(data, dict):
-        return [f"JSON root must be an object, got {type(data).__name__}"], warnings
+        errors.append(f"JSON root must be an object, got {type(data).__name__}")
+        errors.extend(scan_secrets(raw))
+        return errors, warnings
     version = data.get("registry_version")
     if not version:
         errors.append("Missing required top-level field: registry_version")
@@ -316,7 +325,9 @@ def validate_registry(data, raw):
             errors.append(f"projects[{index}] last_verified must be a string")
         status = entry.get("status")
         if not isinstance(status, str) or status not in PROJECT_STATES:
-            errors.append(f"projects[{index}] has invalid status: {status}")
+            # With the schema loaded, check_schema reports this enum itself.
+            if registry_schema is None:
+                errors.append(f"projects[{index}] has invalid status: {status}")
         project_id = entry.get("project_id")
         if project_id is not None and not isinstance(project_id, str):
             errors.append(f"projects[{index}] project_id must be a string")
@@ -345,7 +356,9 @@ def validate_markdown(raw):
 def validate_state(data, raw):
     errors, warnings = [], []
     if not isinstance(data, dict):
-        return [f"JSON root must be an object, got {type(data).__name__}"], warnings
+        errors.append(f"JSON root must be an object, got {type(data).__name__}")
+        errors.extend(scan_secrets(raw))
+        return errors, warnings
     required = ["schema_version", "project", "decisions", "evidence", "tasks", "privacy"]
     for key in required:
         if key not in data:
@@ -364,11 +377,13 @@ def validate_state(data, raw):
     for key in ["project_id", "name", "goal", "status"]:
         if not project.get(key):
             errors.append(f"Missing project.{key}")
+    state_schema = load_schema("project-state.schema.json")
     project_status = project.get("status")
     if not isinstance(project_status, str) or project_status not in PROJECT_STATES:
-        errors.append(f"Invalid project.status: {project_status}")
+        # With the schema loaded, check_schema reports this enum itself.
+        if state_schema is None:
+            errors.append(f"Invalid project.status: {project_status}")
 
-    state_schema = load_schema("project-state.schema.json")
     if state_schema is not None:
         check_schema(data, state_schema, "", errors)
     else:
@@ -392,14 +407,17 @@ def validate_state(data, raw):
     decision_ids = check_collection(
         data, "decisions", "status", DECISION_STATES,
         ["id", "claim", "status", "source"], errors,
+        schema_covers_enum=state_schema is not None,
     )
     check_collection(
         data, "tasks", "status", TASK_STATES,
         ["id", "title", "status", "next_step"], errors,
+        schema_covers_enum=state_schema is not None,
     )
     evidence_ids = check_collection(
         data, "evidence", "verification", VERIFICATION_STATES,
         ["id", "claim", "source", "verification"], errors,
+        schema_covers_enum=state_schema is not None,
     )
 
     for index, item in enumerate(as_list(data, "evidence", [])):
@@ -408,7 +426,9 @@ def validate_state(data, raw):
             if freshness is not None and (
                 not isinstance(freshness, str) or freshness not in FRESHNESS_STATES
             ):
-                errors.append(f"evidence[{index}] has invalid freshness: {freshness}")
+                # With the schema loaded, check_schema reports this enum itself.
+                if state_schema is None:
+                    errors.append(f"evidence[{index}] has invalid freshness: {freshness}")
             if state_schema is None:
                 confidence = item.get("confidence")
                 if confidence is not None and (
@@ -484,7 +504,9 @@ def validate_state(data, raw):
             risk_ids.append(risk_id)
         risk_type = risk.get("type")
         if not isinstance(risk_type, str) or risk_type not in RISK_TYPES:
-            errors.append(f"risks[{index}] has invalid type: {risk_type}")
+            # With the schema loaded, check_schema reports this enum itself.
+            if state_schema is None:
+                errors.append(f"risks[{index}] has invalid type: {risk_type}")
     risk_duplicates = find_duplicates(risk_ids)
     if risk_duplicates:
         errors.append(f"Duplicate IDs in risks: {', '.join(risk_duplicates)}")
@@ -552,9 +574,9 @@ def main():
         return 2
 
     if not isinstance(data, dict):
-        return report(
-            [f"JSON root must be an object, got {type(data).__name__}"], [], args.strict
-        )
+        errors = [f"JSON root must be an object, got {type(data).__name__}"]
+        errors.extend(scan_secrets(raw))
+        return report(errors, [], args.strict)
     if "projects" in data and "project" not in data:
         errors, warnings = validate_registry(data, raw)
     else:

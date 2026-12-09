@@ -1,4 +1,4 @@
-# Context Passport 2.2.1
+# Context Passport 2.2.2
 
 <p align="center">
   <img src="logo.png" alt="Context Passport logo" width="320">

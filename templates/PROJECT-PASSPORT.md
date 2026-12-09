@@ -9,7 +9,7 @@
 - **Success definition:**
 - **Created:** (if known)
 - **Last verified:** (if known)
-- **Passport version:** 2.2.1
+- **Passport version:** 2.2.2
 
 ## 2. Current snapshot
 - **Status:** `NOT_STARTED | IN_PROGRESS | BLOCKED | DONE | UNVERIFIED`
